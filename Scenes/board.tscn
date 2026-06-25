@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://bs1vmnr4h04q7"]
+
+[ext_resource type="Texture2D" uid="uid://cvtyb4gj5y33x" path="res://Assets/Chess_board.png" id="1_tx6nw"]
+[ext_resource type="Script" uid="uid://drbk7pa6tmaqy" path="res://Scenes/chess.gd" id="2_nglv8"]
+
+[node name="Board" type="Sprite2D" unique_id=611684551]
+texture = ExtResource("1_tx6nw")
+script = ExtResource("2_nglv8")
+
+[node name="Pieces" type="Node2D" parent="." unique_id=2134579232]
+
+[node name="Dots" type="Node2D" parent="." unique_id=1937839662]
+position = Vector2(-1, 0)
+
+[node name="Turn" type="Sprite2D" parent="." unique_id=117777679]

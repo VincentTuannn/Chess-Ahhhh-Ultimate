@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://d1xg7a7xymnia"]
+
+[ext_resource type="PackedScene" uid="uid://bs1vmnr4h04q7" path="res://Scenes/board.tscn" id="1_2c717"]
+
+[node name="Main" type="Node2D" unique_id=1548725324]
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1024035510]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=12952174]
+
+[node name="Board" parent="." unique_id=611684551 instance=ExtResource("1_2c717")]
+position = Vector2(72, -75)
