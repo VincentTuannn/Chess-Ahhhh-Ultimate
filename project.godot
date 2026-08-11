@@ -10,10 +10,14 @@ config_version=5
 
 [application]
 
-config/name="Chess Ahhhh Ultimate"
-run/main_scene="uid://bs1vmnr4h04q7"
+config/name="A Chess Game"
+run/main_scene="res://Scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameManager="*res://Scripts/game_manager.gd"
 
 [display]
 
