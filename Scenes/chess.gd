@@ -159,7 +159,7 @@ func _show_side_selection():
 	vbox.add_child(title)
 	
 	var desc = Label.new()
-	desc.text = "Quân của bạn chọn sẽ luôn đi từ DƯỚI lên"
+	#desc.text = "Quân của bạn chọn sẽ luôn đi từ DƯỚI lên"
 	desc.add_theme_font_size_override("font_size", 14)
 	desc.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -1,15 +1,16 @@
 # hand_ui.gd
-# Displays the player's hand of cards on the left side (2-column GridContainer) to avoid blocking the board.
+# Displays the player's hand of cards horizontally in a ScrollContainer at the bottom of the screen.
 
 class_name HandUI
 extends Control
 
 var panel: PanelContainer
-var cards_container: GridContainer
+var cards_container: HBoxContainer
 var card_manager: CardManager
 var selected_card_ui: CardUI = null
 var toggle_btn: Button
 var is_expanded: bool = false
+var scroll_container: ScrollContainer
 
 signal card_selected(card: CardResource)
 signal card_deselected
@@ -55,7 +56,7 @@ func _build_ui():
 	for c in ["corner_radius_top_left","corner_radius_top_right",
 			  "corner_radius_bottom_left","corner_radius_bottom_right"]:
 		ps.set(c, 12)
-	ps.content_margin_left = 10; ps.content_margin_right = 10
+	ps.content_margin_left = 14; ps.content_margin_right = 14
 	ps.content_margin_top = 8; ps.content_margin_bottom = 8
 	ps.border_width_left = 2; ps.border_width_right = 2
 	ps.border_width_top = 2; ps.border_width_bottom = 2
@@ -73,7 +74,7 @@ func _build_ui():
 	vbox.add_child(header)
 
 	var title_lbl = Label.new()
-	title_lbl.text = "🃏 Bài của bạn"
+	title_lbl.text = "🃏 Danh sách thẻ bài của bạn"
 	title_lbl.add_theme_font_size_override("font_size", 12)
 	title_lbl.add_theme_color_override("font_color", Color(0.85, 0.7, 0.35))
 	header.add_child(title_lbl)
@@ -83,8 +84,8 @@ func _build_ui():
 	header.add_child(spacer)
 
 	var close_btn = Button.new()
-	close_btn.text = "✕ Đóng"
-	close_btn.custom_minimum_size = Vector2(50, 22)
+	close_btn.text = "✕ Thu nhỏ"
+	close_btn.custom_minimum_size = Vector2(80, 22)
 	close_btn.add_theme_font_size_override("font_size", 10)
 	var cs = StyleBoxFlat.new()
 	cs.bg_color = Color(0.3, 0.15, 0.15, 0.8)
@@ -98,22 +99,28 @@ func _build_ui():
 	close_btn.pressed.connect(collapse)
 	header.add_child(close_btn)
 
-	# GridContainer for 2 columns of cards
-	cards_container = GridContainer.new()
-	cards_container.columns = 2
-	cards_container.add_theme_constant_override("h_separation", 6)
-	cards_container.add_theme_constant_override("v_separation", 6)
-	vbox.add_child(cards_container)
+	# ScrollContainer for horizontal scrolling
+	scroll_container = ScrollContainer.new()
+	scroll_container.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER # Hide bar but allow scrolling
+	scroll_container.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_container.custom_minimum_size = Vector2(0, 130)
+	vbox.add_child(scroll_container)
+
+	# HBoxContainer for horizontal cards list
+	cards_container = HBoxContainer.new()
+	cards_container.add_theme_constant_override("separation", 10)
+	cards_container.alignment = BoxContainer.ALIGNMENT_CENTER
+	scroll_container.add_child(cards_container)
 
 func expand():
 	is_expanded = true
 	panel.visible = true
 	toggle_btn.visible = false
-	custom_minimum_size = Vector2(210, 330)
+	custom_minimum_size = Vector2(800, 185)
 	if get_parent():
 		var vp_size = get_viewport_rect().size
-		# Place on left side below HUD and Mana Tracker
-		position = Vector2(10, vp_size.y - 340)
+		# Centered at the bottom
+		position = Vector2((vp_size.x - 800) / 2.0, vp_size.y - 190)
 
 func collapse():
 	is_expanded = false
@@ -122,8 +129,8 @@ func collapse():
 	custom_minimum_size = Vector2(140, 40)
 	if get_parent():
 		var vp_size = get_viewport_rect().size
-		# Collapsed button at bottom left
-		position = Vector2(10, vp_size.y - 50)
+		# Collapsed button at bottom center
+		position = Vector2((vp_size.x - 140) / 2.0, vp_size.y - 50)
 	card_deselected.emit()
 
 func _refresh_hand():

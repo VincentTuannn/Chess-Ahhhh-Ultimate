@@ -4,11 +4,11 @@
 class_name CardManager
 extends RefCounted
 
-const MAX_HAND_SIZE = 5
+const MAX_HAND_SIZE = 10
 const STARTING_MANA = 3
 const MANA_PER_TURN = 1
 const STARTING_MAX_MANA = 5
-const CARDS_PER_DRAW = 2
+const CARDS_PER_DRAW = 4
 
 var deck: Array = []        # CardResource instances
 var hand: Array = []        # Cards currently in hand
@@ -97,6 +97,7 @@ func play_card(card: CardResource, board_data: BoardData, target_row: int, targe
 
 func on_new_turn():
 	mana = min(mana + MANA_PER_TURN, max_mana)
+	draw_cards(1) # Draw 1 card at start of player's turn
 	mana_changed.emit()
 
 func on_round_start():
