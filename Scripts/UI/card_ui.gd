@@ -1,0 +1,103 @@
+# card_ui.gd
+# Visual representation of a single card in the player's hand.
+
+class_name CardUI
+extends Control
+
+var card_data: CardResource
+var is_selected: bool = false
+
+signal card_clicked(card_ui: CardUI)
+
+const CARD_W = 90
+const CARD_H = 125
+
+func _init(card: CardResource = null):
+	card_data = card
+	custom_minimum_size = Vector2(CARD_W, CARD_H)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+func _ready():
+	_build()
+
+func _build():
+	if card_data == null:
+		return
+
+	# Card background
+	var bg = Panel.new()
+	var style = StyleBoxFlat.new()
+	style.bg_color = card_data.color.darkened(0.5)
+	for c in ["corner_radius_top_left","corner_radius_top_right",
+			  "corner_radius_bottom_left","corner_radius_bottom_right"]:
+		style.set(c, 8)
+	style.border_width_left = 2; style.border_width_right = 2
+	style.border_width_top = 2; style.border_width_bottom = 2
+	style.border_color = card_data.color.lightened(0.2)
+	bg.add_theme_stylebox_override("panel", style)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	var vbox = VBoxContainer.new()
+	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vbox.add_theme_constant_override("separation", 2)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(vbox)
+
+	# Mana cost badge (top-right area)
+	var cost_lbl = Label.new()
+	cost_lbl.text = "⚡%d" % card_data.mana_cost if card_data.mana_cost > 0 else ""
+	cost_lbl.add_theme_font_size_override("font_size", 13)
+	cost_lbl.add_theme_color_override("font_color", Color(0.4, 0.8, 1.0))
+	cost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cost_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(cost_lbl)
+
+	# Type icon
+	var type_lbl = Label.new()
+	match card_data.card_type:
+		CardResource.CardType.SPELL: type_lbl.text = "✦"
+		CardResource.CardType.TRAP: type_lbl.text = "⚠"
+		CardResource.CardType.BUFF: type_lbl.text = "🛡"
+		CardResource.CardType.JOKER: type_lbl.text = "🃏"
+	type_lbl.add_theme_font_size_override("font_size", 24)
+	type_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	type_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(type_lbl)
+
+	# Card name
+	var name_lbl = Label.new()
+	name_lbl.text = card_data.card_name
+	name_lbl.add_theme_font_size_override("font_size", 11)
+	name_lbl.add_theme_color_override("font_color", Color.WHITE)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(name_lbl)
+
+	# Description
+	var desc_lbl = Label.new()
+	desc_lbl.text = card_data.description
+	desc_lbl.add_theme_font_size_override("font_size", 9)
+	desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+	desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(desc_lbl)
+
+func _gui_input(event):
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		card_clicked.emit(self)
+
+func set_selected(selected: bool):
+	is_selected = selected
+	if is_selected:
+		position.y = -20
+		modulate = Color(1.2, 1.2, 1.2)
+	else:
+		position.y = 0
+		modulate = Color.WHITE
+
+func set_disabled(disabled: bool):
+	modulate = Color(0.5, 0.5, 0.5) if disabled else Color.WHITE

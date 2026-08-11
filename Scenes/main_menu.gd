@@ -69,18 +69,19 @@ func _build_ui():
 	quit_btn.pressed.connect(_on_quit_pressed)
 	vbox.add_child(quit_btn)
 
-	# Win record
-	if GameManager.white_wins > 0 or GameManager.black_wins > 0 or GameManager.draws > 0:
+	# Stats
+	if GameManager.high_score > 0 or GameManager.best_round > 0:
 		var spacer2 = Control.new()
 		spacer2.custom_minimum_size = Vector2(0, 20)
 		vbox.add_child(spacer2)
-		var record = Label.new()
-		record.text = "Trắng: %d  |  Đen: %d  |  Hòa: %d" % [
-			GameManager.white_wins, GameManager.black_wins, GameManager.draws]
-		record.add_theme_font_size_override("font_size", 16)
-		record.add_theme_color_override("font_color", Color(0.5, 0.5, 0.55))
-		record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vbox.add_child(record)
+
+		var stats = Label.new()
+		stats.text = "🏆 Kỷ lục: %d điểm  |  Màn xa nhất: %d" % [
+			GameManager.high_score, GameManager.best_round]
+		stats.add_theme_font_size_override("font_size", 16)
+		stats.add_theme_color_override("font_color", Color(0.6, 0.55, 0.45))
+		stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vbox.add_child(stats)
 
 func _make_button(text: String, min_size: Vector2, col: Color, hover_col: Color) -> Button:
 	var btn = Button.new()
@@ -107,7 +108,7 @@ func _make_button(text: String, min_size: Vector2, col: Color, hover_col: Color)
 	return btn
 
 func _on_play_pressed():
-	GameManager.reset_round()
+	GameManager.start_new_run()
 	get_tree().change_scene_to_file("res://Scenes/board.tscn")
 
 func _on_quit_pressed():

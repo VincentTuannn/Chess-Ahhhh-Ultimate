@@ -1,5 +1,5 @@
 # game_manager.gd
-# Singleton autoload — tracks scores, captures, and win records across rounds.
+# Singleton autoload — tracks scores, captures, round progression, and run state.
 
 extends Node
 
@@ -7,13 +7,26 @@ const PIECE_VALUES = {
 	1: 1, 2: 3, 3: 3, 4: 5, 5: 9, 6: 0,
 }
 
-var white_captured: Array = []   # Black pieces captured by White
-var black_captured: Array = []   # White pieces captured by Black
+# Per-round captures
+var white_captured: Array = []
+var black_captured: Array = []
+
+# Legacy win records (kept for menu display)
 var white_wins: int = 0
 var black_wins: int = 0
 var draws: int = 0
 
+# Round system
+var round_manager: RoundManager
+var high_score: int = 0
+var best_round: int = 0
+
+var player_is_white: bool = true
+
 signal capture_updated
+
+func _ready():
+	round_manager = RoundManager.new()
 
 func add_capture(piece_value: int):
 	if piece_value == 0:
@@ -58,3 +71,13 @@ func reset_all():
 	white_wins = 0
 	black_wins = 0
 	draws = 0
+
+func start_new_run():
+	reset_all()
+	round_manager = RoundManager.new()
+
+func update_best():
+	if round_manager.current_round.round_number > best_round:
+		best_round = round_manager.current_round.round_number
+	if round_manager.current_score > high_score:
+		high_score = round_manager.current_score

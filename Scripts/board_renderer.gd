@@ -46,9 +46,17 @@ func update_turn_indicator(is_white_turn: bool):
 		turn_node.texture = TURN_WHITE if is_white_turn else TURN_BLACK
 
 func cell_position(col: int, row: int) -> Vector2:
+	var visual_col = col
+	var visual_row = row
+	if GameManager.player_is_white:
+		visual_row = BOARD_SIZE - 1 - row
+		visual_col = col
+	else:
+		visual_row = row
+		visual_col = BOARD_SIZE - 1 - col
 	return Vector2(
-		(col * CELL_WIDTH) + (CELL_WIDTH / 2) - (BOARD_SIZE * CELL_WIDTH / 2.0),
-		(row * CELL_WIDTH) + (CELL_WIDTH / 2) - (BOARD_SIZE * CELL_WIDTH / 2.0)
+		(visual_col * CELL_WIDTH) + (CELL_WIDTH / 2) - (BOARD_SIZE * CELL_WIDTH / 2.0),
+		(visual_row * CELL_WIDTH) + (CELL_WIDTH / 2) - (BOARD_SIZE * CELL_WIDTH / 2.0)
 	)
 
 func display_board(grid: Array):
