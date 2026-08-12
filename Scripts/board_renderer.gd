@@ -1,5 +1,5 @@
 # board_renderer.gd
-# Handles all visual rendering: drawing pieces on the board and showing move dots.
+# Handles all visual rendering: drawing pieces on the board, overlays, tile effects, and showing move dots.
 
 class_name BoardRenderer
 
@@ -24,6 +24,24 @@ const WHITE_ROOK = preload("res://Assets/white_rook.png")
 const DOT_TEXTURE = preload("res://Assets/Piece_move.png")
 const TURN_BLACK = preload("res://Assets/turn-black.png")
 const TURN_WHITE = preload("res://Assets/turn-white.png")
+
+# Multiverse Piece textures (Phase 3)
+const CANNON_WHITE = preload("res://Assets/white_xiangqi_cannon.png")
+const CANNON_BLACK = preload("res://Assets/black_xiangqi_cannon.png")
+const ADVISOR_WHITE = preload("res://Assets/white_xiangqi_advisor.png")
+const ADVISOR_BLACK = preload("res://Assets/black_xiangqi_advisor.png")
+const XIANGQI_KNIGHT_WHITE = preload("res://Assets/white_xiangqi_knight.png")
+const XIANGQI_KNIGHT_BLACK = preload("res://Assets/black_xiangqi_knight.png")
+const GO_STONE_WHITE = preload("res://Assets/white_go_stone.png")
+const GO_STONE_BLACK = preload("res://Assets/black_go_stone.png")
+const SHOGI_SILVER = preload("res://Assets/shogi_silver.png")
+const SHOGI_DRAGON = preload("res://Assets/shogi_dragon.png")
+
+# Board Overlay textures
+const FREEZE_OVERLAY = preload("res://Assets/freeze_overlay.png")
+const SHIELD_OVERLAY = preload("res://Assets/shield_overlay.png")
+const TRAP_TILE = preload("res://Assets/trap_tile.png")
+const BLACK_HOLE_TILE = preload("res://Assets/black_hole_tile.png")
 
 var pieces_node: Node2D
 var dots_node: Node2D
@@ -59,17 +77,44 @@ func cell_position(col: int, row: int) -> Vector2:
 		(visual_row * CELL_WIDTH) + (CELL_WIDTH / 2) - (BOARD_SIZE * CELL_WIDTH / 2.0)
 	)
 
-func display_board(grid: Array):
+func display_board(grid: Array, board_data: BoardData = null):
 	for child in pieces_node.get_children():
 		child.queue_free()
 
 	for i in BOARD_SIZE:
 		for j in BOARD_SIZE:
+			var cell_pos = cell_position(j, i)
+
+			# 1. Draw tile effects (Traps and Black Holes)
+			if board_data != null:
+				if board_data.is_black_hole(i, j):
+					_create_sprite(BLACK_HOLE_TILE, cell_pos)
+				elif board_data.is_trap(i, j):
+					_create_sprite(TRAP_TILE, cell_pos)
+
+			# 2. Draw piece itself
 			if grid[i][j] != 0:
-				var holder = TEXTURE_HOLDER.instantiate()
-				pieces_node.add_child(holder)
-				holder.position = cell_position(j, i)
-				holder.texture = _get_piece_texture(grid[i][j])
+				_create_sprite(_get_piece_texture(grid[i][j]), cell_pos)
+
+				# 3. Draw piece modifiers (Shields and Ice Freeze)
+				if board_data != null:
+					if board_data.is_frozen(i, j):
+						_create_sprite(FREEZE_OVERLAY, cell_pos)
+					if board_data.is_shielded(i, j):
+						_create_sprite(SHIELD_OVERLAY, cell_pos)
+
+func _create_sprite(tex: Texture2D, pos: Vector2) -> Sprite2D:
+	if not tex:
+		return null
+	var sprite = TEXTURE_HOLDER.instantiate()
+	pieces_node.add_child(sprite)
+	sprite.position = pos
+	sprite.texture = tex
+	var tex_sz = tex.get_size()
+	if tex_sz.x > 0:
+		var factor = float(CELL_WIDTH) / tex_sz.x
+		sprite.scale = Vector2(factor, factor)
+	return sprite
 
 func show_dots(moves: Array):
 	clear_dots()
@@ -85,16 +130,28 @@ func clear_dots():
 
 func _get_piece_texture(piece_value: int) -> Texture2D:
 	match piece_value:
+		-12: return SHOGI_DRAGON
+		-11: return SHOGI_SILVER
+		-10: return GO_STONE_BLACK
+		-9: return XIANGQI_KNIGHT_BLACK
+		-8: return ADVISOR_BLACK
+		-7: return CANNON_BLACK
 		-6: return BLACK_KING
 		-5: return BLACK_QUEEN
 		-4: return BLACK_ROOK
 		-3: return BLACK_BISHOP
 		-2: return BLACK_KNIGHT
 		-1: return BLACK_PAWN
-		6: return WHITE_KING
-		5: return WHITE_QUEEN
-		4: return WHITE_ROOK
-		3: return WHITE_BISHOP
-		2: return WHITE_KNIGHT
 		1: return WHITE_PAWN
+		2: return WHITE_KNIGHT
+		3: return WHITE_BISHOP
+		4: return WHITE_ROOK
+		5: return WHITE_QUEEN
+		6: return WHITE_KING
+		7: return CANNON_WHITE
+		8: return ADVISOR_WHITE
+		9: return XIANGQI_KNIGHT_WHITE
+		10: return GO_STONE_WHITE
+		11: return SHOGI_SILVER
+		12: return SHOGI_DRAGON
 	return null

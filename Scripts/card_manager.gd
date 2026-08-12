@@ -28,12 +28,14 @@ func _init():
 	draw_cards(CARDS_PER_DRAW)
 
 func _build_starter_deck():
-	# Starter deck: basic spells
-	deck.append(CardEffects.create_freeze())
+	# Starter deck: basic spells and some Multiverse piece summons for testing!
 	deck.append(CardEffects.create_freeze())
 	deck.append(CardEffects.create_shield())
 	deck.append(CardEffects.create_trap())
 	deck.append(CardEffects.create_sniper())
+	deck.append(CardEffects.create_summon_cannon())
+	deck.append(CardEffects.create_summon_shogi_dragon())
+	deck.append(CardEffects.create_summon_go_stone())
 
 func shuffle_deck():
 	deck.shuffle()

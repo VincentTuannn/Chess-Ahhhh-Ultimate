@@ -64,6 +64,18 @@ func get_pseudo_legal_moves(row: int, col: int, current_grid: Array) -> Array:
 		_gen_sliding_moves(row, col, type, is_white, current_grid, m)
 	elif type == 6: # King
 		_gen_king_moves(row, col, piece, is_white, current_grid, m)
+	elif type == 7: # Xiangqi Cannon (Pháo)
+		_gen_cannon_moves(row, col, is_white, current_grid, m)
+	elif type == 8: # Xiangqi Advisor (Sĩ)
+		_gen_advisor_moves(row, col, is_white, current_grid, m)
+	elif type == 9: # Xiangqi Knight (Mã cản chân)
+		_gen_xiangqi_knight_moves(row, col, is_white, current_grid, m)
+	elif type == 10: # Go Stone
+		pass # Go stones do not move once placed
+	elif type == 11: # Shogi Silver General (Bạc tướng)
+		_gen_shogi_silver_moves(row, col, is_white, current_grid, m)
+	elif type == 12: # Shogi Dragon (Long Vương)
+		_gen_shogi_dragon_moves(row, col, is_white, current_grid, m)
 
 	return m
 
@@ -173,3 +185,84 @@ func _gen_king_moves(row: int, col: int, piece: int, is_white: bool, grid: Array
 			out.append(Vector2(6, 7))
 		if not board_data.black_rook_left_moved and grid[7][1] == 0 and grid[7][2] == 0 and grid[7][3] == 0:
 			out.append(Vector2(2, 7))
+
+func _gen_cannon_moves(row: int, col: int, is_white: bool, grid: Array, out: Array):
+	var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+	for d in dirs:
+		var nr = row + d[0]
+		var nc = col + d[1]
+		var jumped = false
+		while BoardData.is_valid_pos(nr, nc):
+			var target = grid[nr][nc]
+			if not jumped:
+				if target == 0:
+					out.append(Vector2(nc, nr))
+				else:
+					jumped = true
+			else:
+				if target != 0:
+					if BoardData.is_piece_white(target) != is_white:
+						out.append(Vector2(nc, nr))
+					break
+			nr += d[0]
+			nc += d[1]
+
+func _gen_advisor_moves(row: int, col: int, is_white: bool, grid: Array, out: Array):
+	var dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+	for d in dirs:
+		var nr = row + d[0]
+		var nc = col + d[1]
+		if BoardData.is_valid_pos(nr, nc):
+			var target = grid[nr][nc]
+			if target == 0 or BoardData.is_piece_white(target) != is_white:
+				out.append(Vector2(nc, nr))
+
+func _gen_xiangqi_knight_moves(row: int, col: int, is_white: bool, grid: Array, out: Array):
+	var moves_data = [
+		[[-2, -1], [-1, 0]],
+		[[-2, 1], [-1, 0]],
+		[[-1, -2], [0, -1]],
+		[[-1, 2], [0, 1]],
+		[[1, -2], [0, -1]],
+		[[1, 2], [0, 1]],
+		[[2, -1], [1, 0]],
+		[[2, 1], [1, 0]]
+	]
+	for data in moves_data:
+		var off = data[0]
+		var block = data[1]
+		var br = row + block[0]
+		var bc = col + block[1]
+		if BoardData.is_valid_pos(br, bc) and grid[br][bc] != 0:
+			continue
+		var nr = row + off[0]
+		var nc = col + off[1]
+		if BoardData.is_valid_pos(nr, nc):
+			var target = grid[nr][nc]
+			if target == 0 or BoardData.is_piece_white(target) != is_white:
+				out.append(Vector2(nc, nr))
+
+func _gen_shogi_silver_moves(row: int, col: int, is_white: bool, grid: Array, out: Array):
+	var dir = 1 if is_white else -1
+	var offsets = [
+		[dir, 0],
+		[1, 1], [1, -1], [-1, 1], [-1, -1]
+	]
+	for off in offsets:
+		var nr = row + off[0]
+		var nc = col + off[1]
+		if BoardData.is_valid_pos(nr, nc):
+			var target = grid[nr][nc]
+			if target == 0 or BoardData.is_piece_white(target) != is_white:
+				out.append(Vector2(nc, nr))
+
+func _gen_shogi_dragon_moves(row: int, col: int, is_white: bool, grid: Array, out: Array):
+	_gen_sliding_moves(row, col, 4, is_white, grid, out)
+	var diag_dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+	for d in diag_dirs:
+		var nr = row + d[0]
+		var nc = col + d[1]
+		if BoardData.is_valid_pos(nr, nc):
+			var target = grid[nr][nc]
+			if target == 0 or BoardData.is_piece_white(target) != is_white:
+				out.append(Vector2(nc, nr))

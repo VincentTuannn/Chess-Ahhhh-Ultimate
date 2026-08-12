@@ -28,6 +28,8 @@ var check_label: Label
 var hand_ui: HandUI
 var shop_ui: ShopUI
 var side_popup: Control
+var guide_panel: PanelContainer
+var guide_toggle_btn: Button
 
 # Game state
 var white_turn: bool = true
@@ -76,6 +78,117 @@ func _setup_ui():
 	round_hud.position = Vector2(10, 10)
 	round_hud.size = Vector2(230, 0)
 	ui_layer.add_child(round_hud)
+
+	# Guide Toggle Button — placed under Round HUD
+	guide_toggle_btn = Button.new()
+	guide_toggle_btn.text = "📖 Xem Hướng Dẫn"
+	guide_toggle_btn.position = Vector2(10, 220)
+	guide_toggle_btn.custom_minimum_size = Vector2(230, 36)
+	
+	# Style the toggle button beautifully
+	var ts = StyleBoxFlat.new()
+	ts.bg_color = Color(0.12, 0.11, 0.16, 0.95)
+	for c in ["corner_radius_top_left","corner_radius_top_right",
+			  "corner_radius_bottom_left","corner_radius_bottom_right"]:
+		ts.set(c, 8)
+	ts.border_width_left = 1; ts.border_width_right = 1
+	ts.border_width_top = 1; ts.border_width_bottom = 1
+	ts.border_color = Color(0.85, 0.7, 0.35, 0.5)
+	guide_toggle_btn.add_theme_stylebox_override("normal", ts)
+	guide_toggle_btn.add_theme_stylebox_override("hover", ts.duplicate())
+	guide_toggle_btn.get_theme_stylebox("hover").bg_color = Color(0.18, 0.16, 0.23, 0.95)
+	guide_toggle_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	guide_toggle_btn.add_theme_font_size_override("font_size", 12)
+	guide_toggle_btn.add_theme_color_override("font_color", Color(0.95, 0.85, 0.4))
+	ui_layer.add_child(guide_toggle_btn)
+
+	# Guide Panel Container
+	guide_panel = PanelContainer.new()
+	guide_panel.position = Vector2(10, 220)
+	guide_panel.custom_minimum_size = Vector2(230, 310)
+	
+	var gs = StyleBoxFlat.new()
+	gs.bg_color = Color(0.12, 0.11, 0.16, 0.95)
+	for c in ["corner_radius_top_left","corner_radius_top_right",
+			  "corner_radius_bottom_left","corner_radius_bottom_right"]:
+		gs.set(c, 12)
+	gs.content_margin_left = 12; gs.content_margin_right = 12
+	gs.content_margin_top = 10; gs.content_margin_bottom = 10
+	gs.border_width_left = 1; gs.border_width_right = 1
+	gs.border_width_top = 1; gs.border_width_bottom = 1
+	gs.border_color = Color(0.85, 0.7, 0.35, 0.4)
+	guide_panel.add_theme_stylebox_override("panel", gs)
+	ui_layer.add_child(guide_panel)
+
+	var guide_vbox = VBoxContainer.new()
+	guide_vbox.add_theme_constant_override("separation", 6)
+	guide_panel.add_child(guide_vbox)
+
+	# Header (Title & Close Button)
+	var header = HBoxContainer.new()
+	guide_vbox.add_child(header)
+
+	var guide_title = Label.new()
+	guide_title.text = "📖 CỜ ĐA VŨ TRỤ"
+	guide_title.add_theme_font_size_override("font_size", 12)
+	guide_title.add_theme_color_override("font_color", Color(0.95, 0.85, 0.4))
+	header.add_child(guide_title)
+
+	var spacer_ctrl = Control.new()
+	spacer_ctrl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer_ctrl)
+
+	var close_btn = Button.new()
+	close_btn.text = "✕ Đóng"
+	close_btn.custom_minimum_size = Vector2(50, 20)
+	close_btn.add_theme_font_size_override("font_size", 10)
+	var cs = StyleBoxFlat.new()
+	cs.bg_color = Color(0.3, 0.15, 0.15, 0.8)
+	for c in ["corner_radius_top_left","corner_radius_top_right",
+			  "corner_radius_bottom_left","corner_radius_bottom_right"]:
+		cs.set(c, 4)
+	close_btn.add_theme_stylebox_override("normal", cs)
+	close_btn.add_theme_stylebox_override("hover", cs.duplicate())
+	close_btn.get_theme_stylebox("hover").bg_color = Color(0.4, 0.2, 0.2, 0.8)
+	close_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	header.add_child(close_btn)
+
+	var guide_scroll = ScrollContainer.new()
+	guide_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	guide_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	guide_vbox.add_child(guide_scroll)
+
+	var guide_content = RichTextLabel.new()
+	guide_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	guide_content.bbcode_enabled = true
+	guide_content.text = "[color=#d8c280][b]⚔️ QUÂN CỜ ĐẶC BIỆT[/b][/color]\n" + \
+		"[b]• Pháo[/b]: Đi như Xe, ăn bằng cách nhảy qua 1 quân bất kỳ làm ngòi.\n" + \
+		"[b]• Sĩ[/b]: Đi đúng 1 ô chéo.\n" + \
+		"[b]• Mã Cản[/b]: Đi chữ L, bị cản nếu có quân đứng sát cạnh trục di chuyển chính.\n" + \
+		"[b]• Đá Vây[/b]: Thả chặn đường. Vây kín đối thủ 4 phía để ăn quân (0 khí).\n" + \
+		"[b]• Tướng Bạc[/b]: Đi 1 ô tiến hoặc chéo (5 hướng).\n" + \
+		"[b]• Long Vương[/b]: Đi như Xe + Vua (đi chéo 1 ô).\n\n" + \
+		"[color=#66ccff][b]🔮 THẺ BÀI PHÉP[/b][/color]\n" + \
+		"[b]• Đi Đôi[/b]: Đi thêm 1 nước lượt này.\n" + \
+		"[b]• Đóng Băng[/b]: Khóa chân quân địch 2 lượt.\n" + \
+		"[b]• Bẫy Ẩn[/b]: Đặt bẫy ô trống tiêu diệt địch.\n" + \
+		"[b]• Hố Đen[/b]: Khóa 1 ô bàn cờ 3 lượt.\n" + \
+		"[b]• Khiên[/b]: Chống bị ăn quân trong 2 lượt."
+	guide_content.add_theme_font_size_override("normal_font_size", 10)
+	guide_content.add_theme_font_size_override("bold_font_size", 10)
+	guide_scroll.add_child(guide_content)
+
+	# Toggle setup
+	guide_panel.visible = false # Collapsed by default
+	guide_toggle_btn.pressed.connect(func():
+		guide_panel.visible = true
+		guide_toggle_btn.visible = false
+	)
+	close_btn.pressed.connect(func():
+		guide_panel.visible = false
+		guide_toggle_btn.visible = true
+	)
 
 	# ScoreBoard — top-right
 	score_board = ScoreBoard.new()
@@ -212,7 +325,7 @@ func _select_side(is_white: bool):
 	# Initialize AI with opposite side
 	ai_player = AIPlayer.new(board_data, move_gen, not is_white)
 	
-	renderer.display_board(board_data.grid)
+	renderer.display_board(board_data.grid, board_data)
 	
 	# If player is black, White AI moves first
 	if not is_white:
@@ -350,9 +463,16 @@ func _play_selected_card(row: int, col: int):
 		if card is CardEffects.DoubleMoveCard:
 			extra_move_granted = true
 
+		# Check Go captures
+		var captured = board_data.check_go_captures(GameManager.player_is_white)
+		for p_val in captured:
+			GameManager.add_capture(p_val)
+			_score_capture(p_val, -1, -1)
+
 		_show_check_alert("✦ %s đã được sử dụng!" % card.card_name)
-		renderer.display_board(board_data.grid)
+		renderer.display_board(board_data.grid, board_data)
 		_cancel_card_targeting()
+		_update_hud()
 	else:
 		_show_check_alert("✖ Không thể sử dụng ở đây!")
 
@@ -383,6 +503,12 @@ func _do_player_move(from_row: int, from_col: int, to_row: int, to_col: int):
 		GameManager.add_capture(-1 if GameManager.player_is_white else 1)
 		_score_capture(-1 if GameManager.player_is_white else 1, to_row, to_col)
 
+	# Check Go captures after moving
+	var captured = board_data.check_go_captures(GameManager.player_is_white)
+	for p_val in captured:
+		GameManager.add_capture(p_val)
+		_score_capture(p_val, -1, -1)
+
 	if extra_move_granted:
 		extra_move_granted = false
 	else:
@@ -395,7 +521,7 @@ func _do_player_move(from_row: int, from_col: int, to_row: int, to_col: int):
 	white_turn = not white_turn
 	renderer.update_turn_indicator(white_turn)
 	_clear_selection()
-	renderer.display_board(board_data.grid)
+	renderer.display_board(board_data.grid, board_data)
 	_update_hud()
 
 	if _check_end_conditions():
@@ -466,6 +592,9 @@ func _do_ai_move():
 			if target_piece != 0:
 				GameManager.add_capture(target_piece)
 
+	# Check Go captures after AI moves
+	board_data.check_go_captures(GameManager.player_is_white)
+
 	# End of turn ticks
 	board_data.tick_effects()
 	card_mgr.on_new_turn()
@@ -473,7 +602,7 @@ func _do_ai_move():
 	white_turn = GameManager.player_is_white
 	ai_thinking = false
 	renderer.update_turn_indicator(white_turn)
-	renderer.display_board(board_data.grid)
+	renderer.display_board(board_data.grid, board_data)
 
 	if _check_end_conditions():
 		return
@@ -604,7 +733,7 @@ func _reset_board_keep_side():
 	selected_card = null
 	_clear_selection()
 	renderer.update_turn_indicator(true)
-	renderer.display_board(board_data.grid)
+	renderer.display_board(board_data.grid, board_data)
 	_update_hud()
 	
 	if not GameManager.player_is_white:

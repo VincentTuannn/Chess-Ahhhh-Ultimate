@@ -24,20 +24,38 @@ func _build():
 	if card_data == null:
 		return
 
-	# Card background
-	var bg = Panel.new()
-	var style = StyleBoxFlat.new()
-	style.bg_color = card_data.color.darkened(0.5)
-	for c in ["corner_radius_top_left","corner_radius_top_right",
-			  "corner_radius_bottom_left","corner_radius_bottom_right"]:
-		style.set(c, 8)
-	style.border_width_left = 2; style.border_width_right = 2
-	style.border_width_top = 2; style.border_width_bottom = 2
-	style.border_color = card_data.color.lightened(0.2)
-	bg.add_theme_stylebox_override("panel", style)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	# Card background (Problem 1 fix: use custom artwork if available)
+	if card_data.artwork:
+		var bg_tex = TextureRect.new()
+		bg_tex.texture = card_data.artwork
+		bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_tex.stretch_mode = TextureRect.STRETCH_SCALE
+		bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bg_tex)
+		
+		# Draw a thin gold border over the artwork for elegance
+		var border = ReferenceRect.new()
+		border.border_color = Color(0.85, 0.7, 0.35, 0.8)
+		border.border_width = 2
+		border.editor_only = false
+		border.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(border)
+	else:
+		var bg = Panel.new()
+		var style = StyleBoxFlat.new()
+		style.bg_color = card_data.color.darkened(0.5)
+		for c in ["corner_radius_top_left","corner_radius_top_right",
+				  "corner_radius_bottom_left","corner_radius_bottom_right"]:
+			style.set(c, 8)
+		style.border_width_left = 2; style.border_width_right = 2
+		style.border_width_top = 2; style.border_width_bottom = 2
+		style.border_color = card_data.color.lightened(0.2)
+		bg.add_theme_stylebox_override("panel", style)
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bg)
 
 	var vbox = VBoxContainer.new()
 	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -54,37 +72,62 @@ func _build():
 	cost_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(cost_lbl)
 
-	# Type icon
-	var type_lbl = Label.new()
-	match card_data.card_type:
-		CardResource.CardType.SPELL: type_lbl.text = "✦"
-		CardResource.CardType.TRAP: type_lbl.text = "⚠"
-		CardResource.CardType.BUFF: type_lbl.text = "🛡"
-		CardResource.CardType.JOKER: type_lbl.text = "🃏"
-	type_lbl.add_theme_font_size_override("font_size", 24)
-	type_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	type_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(type_lbl)
+	# Type icon (only show if not using artwork, to avoid cluttering beautiful art)
+	if not card_data.artwork:
+		var type_lbl = Label.new()
+		match card_data.card_type:
+			CardResource.CardType.SPELL: type_lbl.text = "✦"
+			CardResource.CardType.TRAP: type_lbl.text = "⚠"
+			CardResource.CardType.BUFF: type_lbl.text = "🛡"
+			CardResource.CardType.JOKER: type_lbl.text = "🃏"
+		type_lbl.add_theme_font_size_override("font_size", 24)
+		type_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		type_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.add_child(type_lbl)
+	else:
+		# Add vertical spacer to push text down
+		var spacer = Control.new()
+		spacer.custom_minimum_size = Vector2(0, 30)
+		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.add_child(spacer)
+
+	# Semi-transparent text background container for readability
+	var text_panel = PanelContainer.new()
+	var text_style = StyleBoxFlat.new()
+	text_style.bg_color = Color(0.05, 0.05, 0.08, 0.75)
+	for c in ["corner_radius_top_left","corner_radius_top_right",
+			  "corner_radius_bottom_left","corner_radius_bottom_right"]:
+		text_style.set(c, 4)
+	text_style.content_margin_left = 4; text_style.content_margin_right = 4
+	text_style.content_margin_top = 2; text_style.content_margin_bottom = 2
+	text_panel.add_theme_stylebox_override("panel", text_style)
+	text_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(text_panel)
+
+	var text_vbox = VBoxContainer.new()
+	text_vbox.add_theme_constant_override("separation", 1)
+	text_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_panel.add_child(text_vbox)
 
 	# Card name
 	var name_lbl = Label.new()
 	name_lbl.text = card_data.card_name
-	name_lbl.add_theme_font_size_override("font_size", 11)
-	name_lbl.add_theme_color_override("font_color", Color.WHITE)
+	name_lbl.add_theme_font_size_override("font_size", 10)
+	name_lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.4) if card_data.artwork else Color.WHITE)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(name_lbl)
+	text_vbox.add_child(name_lbl)
 
 	# Description
 	var desc_lbl = Label.new()
 	desc_lbl.text = card_data.description
-	desc_lbl.add_theme_font_size_override("font_size", 9)
-	desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+	desc_lbl.add_theme_font_size_override("font_size", 8)
+	desc_lbl.add_theme_color_override("font_color", Color(0.8, 0.8, 0.85))
 	desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
 	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(desc_lbl)
+	text_vbox.add_child(desc_lbl)
 
 func _gui_input(event):
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

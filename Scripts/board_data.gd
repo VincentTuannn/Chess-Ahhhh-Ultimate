@@ -141,3 +141,61 @@ func trigger_trap(row: int, col: int) -> bool:
 		tile_effects.erase(Vector2(col, row))
 		return true
 	return false
+
+# Checks all groups on the board. If a group of pieces of one side has 0 liberties (no orthogonally adjacent 0s), they are captured!
+# Returns the list of captured piece values.
+func check_go_captures(player_is_white: bool) -> Array:
+	var captured_values: Array = []
+	var visited = {} # Vector2 -> bool
+	
+	# We check opponent pieces first, then player pieces (suicide check)
+	var sides_to_check = [not player_is_white, player_is_white]
+	
+	for check_white in sides_to_check:
+		for r in range(BOARD_SIZE):
+			for c in range(BOARD_SIZE):
+				var piece = grid[r][c]
+				if piece == 0:
+					continue
+				var pos = Vector2(c, r)
+				if visited.has(pos):
+					continue
+				
+				# If this piece belongs to the current side we are checking
+				if is_piece_white(piece) == check_white:
+					var group = []
+					var liberties = []
+					_flood_fill_group(pos, check_white, group, liberties, visited)
+					
+					if liberties.size() == 0:
+						# Group has 0 liberties -> Captured!
+						for p in group:
+							var val = grid[int(p.y)][int(p.x)]
+							# Don't capture kings in Go rules to avoid breaking chess checkmate conditions
+							if abs(val) != 6:
+								captured_values.append(val)
+								grid[int(p.y)][int(p.x)] = 0
+	return captured_values
+
+func _flood_fill_group(start: Vector2, is_white: bool, group: Array, liberties: Array, visited: Dictionary):
+	var queue = [start]
+	visited[start] = true
+	
+	while queue.size() > 0:
+		var curr = queue.pop_back()
+		group.append(curr)
+		
+		# Check orthogonal neighbors
+		var dirs = [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]
+		for d in dirs:
+			var n = curr + d
+			if is_valid_pos(int(n.y), int(n.x)):
+				var val = grid[int(n.y)][int(n.x)]
+				if val == 0:
+					# This is a liberty. Store it uniquely.
+					if not liberties.has(n):
+						liberties.append(n)
+				elif is_piece_white(val) == is_white:
+					if not visited.has(n):
+						visited[n] = true
+						queue.append(n)

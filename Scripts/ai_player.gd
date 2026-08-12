@@ -10,7 +10,10 @@ var board_data: BoardData
 var move_gen: MoveGenerator
 var ai_is_white: bool = false
 
-const PIECE_WEIGHT = { 1: 10, 2: 30, 3: 30, 4: 50, 5: 90, 6: 900 }
+const PIECE_WEIGHT = { 
+	1: 10, 2: 30, 3: 30, 4: 50, 5: 90, 6: 900,
+	7: 45, 8: 20, 9: 25, 10: 5, 11: 25, 12: 95
+}
 
 func _init(bd: BoardData, mg: MoveGenerator, is_white: bool = false):
 	board_data = bd

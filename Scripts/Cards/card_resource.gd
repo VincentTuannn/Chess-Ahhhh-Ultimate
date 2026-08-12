@@ -13,6 +13,7 @@ var mana_cost: int
 var card_type: CardType
 var target_mode: TargetMode
 var color: Color  # Card tint for UI
+var artwork: Texture2D
 
 func _init(p_name: String = "", p_desc: String = "", p_cost: int = 0,
 		   p_type: CardType = CardType.SPELL,
