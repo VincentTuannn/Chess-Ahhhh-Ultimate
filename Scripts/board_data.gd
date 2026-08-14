@@ -23,6 +23,13 @@ var black_rook_left_moved := false
 var black_rook_right_moved := false
 var en_passant_target := Vector2(-1, -1)
 
+# Card status states
+var ten_of_spades_active := false
+var queen_extra_move_pending := false
+var last_captured_player_piece := 0
+var tile_color_overrides: Dictionary = {} # Vector2 -> int (0 = dark/black, 1 = light/white)
+var portals: Dictionary = {} # Vector2 -> Vector2 (magic portals)
+
 # Tile effects: Dictionary of Vector2 -> { "type": String, "turns": int }
 # Types: "trap", "black_hole"
 var tile_effects: Dictionary = {}
@@ -33,6 +40,37 @@ var piece_modifiers: Dictionary = {}
 
 func _init():
 	reset()
+
+func get_tile_color(row: int, col: int) -> int:
+	if tile_color_overrides.has(Vector2(col, row)):
+		return tile_color_overrides[Vector2(col, row)]
+	return (row + col) % 2
+
+func is_advisor_near_king(is_white: bool) -> bool:
+	var king_val = 6 if is_white else -6
+	var adv_val = 8 if is_white else -8
+	var king_pos = Vector2(-1, -1)
+	for r in range(BOARD_SIZE):
+		for c in range(BOARD_SIZE):
+			if grid[r][c] == king_val:
+				king_pos = Vector2(c, r)
+				break
+		if king_pos.x != -1:
+			break
+	
+	if king_pos.x == -1:
+		return false
+		
+	for dr in [-1, 0, 1]:
+		for dc in [-1, 0, 1]:
+			if dr == 0 and dc == 0:
+				continue
+			var nr = int(king_pos.y) + dr
+			var nc = int(king_pos.x) + dc
+			if is_valid_pos(nr, nc):
+				if grid[nr][nc] == adv_val:
+					return true
+	return false
 
 func reset():
 	grid = [
@@ -54,6 +92,11 @@ func reset():
 	en_passant_target = Vector2(-1, -1)
 	tile_effects.clear()
 	piece_modifiers.clear()
+	ten_of_spades_active = false
+	queen_extra_move_pending = false
+	last_captured_player_piece = 0
+	tile_color_overrides.clear()
+	portals.clear()
 
 func get_piece(row: int, col: int) -> int:
 	return grid[row][col]
@@ -175,6 +218,8 @@ func check_go_captures(player_is_white: bool) -> Array:
 							if abs(val) != 6:
 								captured_values.append(val)
 								grid[int(p.y)][int(p.x)] = 0
+								if is_piece_white(val) == GameManager.player_is_white:
+									last_captured_player_piece = val
 	return captured_values
 
 func _flood_fill_group(start: Vector2, is_white: bool, group: Array, liberties: Array, visited: Dictionary):

@@ -58,4 +58,17 @@ func complete_round():
 		gold += int(excess / 100)
 
 func advance_to_next_round():
+	if GameManager.game_mode == GameManager.GameMode.ADVENTURE:
+		if GameManager.current_act == 5 and GameManager.current_stage == 1:
+			# Loop or reset
+			GameManager.current_act = 1
+			GameManager.current_stage = 1
+		else:
+			# Act 5 only has 1 stage (the final boss)
+			var max_stages = 1 if GameManager.current_act == 5 else 3
+			if GameManager.current_stage < max_stages:
+				GameManager.current_stage += 1
+			else:
+				GameManager.current_act += 1
+				GameManager.current_stage = 1
 	start_round(current_round.round_number + 1)

@@ -91,6 +91,26 @@ func display_board(grid: Array, board_data: BoardData = null):
 					_create_sprite(BLACK_HOLE_TILE, cell_pos)
 				elif board_data.is_trap(i, j):
 					_create_sprite(TRAP_TILE, cell_pos)
+				
+				# Render tile color overrides (Wild card)
+				if board_data.tile_color_overrides.has(Vector2(j, i)):
+					var color_val = board_data.tile_color_overrides[Vector2(j, i)]
+					var overlay = ColorRect.new()
+					pieces_node.add_child(overlay)
+					overlay.size = Vector2(CELL_WIDTH, CELL_WIDTH)
+					overlay.position = cell_pos - Vector2(CELL_WIDTH / 2.0, CELL_WIDTH / 2.0)
+					if color_val == 0:
+						overlay.color = Color(0.5, 0.2, 0.8, 0.45) # purple tint for dark override
+					else:
+						overlay.color = Color(0.95, 0.85, 0.3, 0.45) # yellow tint for light override
+				
+				# Render portal overlays (Act 3-2)
+				if board_data.portals.has(Vector2(j, i)):
+					var p_overlay = ColorRect.new()
+					pieces_node.add_child(p_overlay)
+					p_overlay.size = Vector2(CELL_WIDTH, CELL_WIDTH)
+					p_overlay.position = cell_pos - Vector2(CELL_WIDTH / 2.0, CELL_WIDTH / 2.0)
+					p_overlay.color = Color(0.1, 0.6, 0.9, 0.45) # cyan tint for portals
 
 			# 2. Draw piece itself
 			if grid[i][j] != 0:

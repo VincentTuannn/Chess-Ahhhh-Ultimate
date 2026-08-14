@@ -62,6 +62,17 @@ func get_pseudo_legal_moves(row: int, col: int, current_grid: Array) -> Array:
 		_gen_knight_moves(row, col, is_white, current_grid, m)
 	elif type == 3 or type == 4 or type == 5: # Bishop, Rook, Queen
 		_gen_sliding_moves(row, col, type, is_white, current_grid, m)
+		if type == 3:
+			var current_color = board_data.get_tile_color(row, col)
+			var ortho_dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+			for d in ortho_dirs:
+				var nr = row + d[0]
+				var nc = col + d[1]
+				if BoardData.is_valid_pos(nr, nc):
+					if board_data.get_tile_color(nr, nc) == current_color:
+						var target = current_grid[nr][nc]
+						if target == 0 or BoardData.is_piece_white(target) != is_white:
+							m.append(Vector2(nc, nr))
 	elif type == 6: # King
 		_gen_king_moves(row, col, piece, is_white, current_grid, m)
 	elif type == 7: # Xiangqi Cannon (Pháo)

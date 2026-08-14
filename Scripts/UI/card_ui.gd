@@ -6,6 +6,8 @@ extends Control
 
 var card_data: CardResource
 var is_selected: bool = false
+var base_y: float = 0.0
+var _tooltip_node: Control = null
 
 signal card_clicked(card_ui: CardUI)
 
@@ -133,13 +135,87 @@ func _gui_input(event):
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		card_clicked.emit(self)
 
+func _notification(what):
+	if what == NOTIFICATION_MOUSE_ENTER:
+		if not is_selected:
+			var tw = create_tween()
+			tw.tween_property(self, "scale", Vector2(1.18, 1.18), 0.08)
+			tw.parallel().tween_property(self, "position:y", base_y - 16, 0.08)
+		_show_tooltip()
+	elif what == NOTIFICATION_MOUSE_EXIT:
+		if not is_selected:
+			var tw = create_tween()
+			tw.tween_property(self, "scale", Vector2(1.0, 1.0), 0.08)
+			tw.parallel().tween_property(self, "position:y", base_y, 0.08)
+		_hide_tooltip()
+
+func _show_tooltip():
+	if _tooltip_node or card_data == null:
+		return
+	_tooltip_node = Control.new()
+	_tooltip_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tooltip_node.z_index = 100
+
+	var panel = PanelContainer.new()
+	var ps = StyleBoxFlat.new()
+	ps.bg_color = Color(0.08, 0.08, 0.13, 0.97)
+	for c in ["corner_radius_top_left","corner_radius_top_right",
+			  "corner_radius_bottom_left","corner_radius_bottom_right"]:
+		ps.set(c, 7)
+	ps.border_width_left = 1; ps.border_width_right = 1
+	ps.border_width_top = 1; ps.border_width_bottom = 1
+	ps.border_color = card_data.color.lightened(0.3)
+	ps.content_margin_left = 8; ps.content_margin_right = 8
+	ps.content_margin_top = 6; ps.content_margin_bottom = 6
+	panel.add_theme_stylebox_override("panel", ps)
+	_tooltip_node.add_child(panel)
+
+	var tip_vbox = VBoxContainer.new()
+	tip_vbox.add_theme_constant_override("separation", 3)
+	panel.add_child(tip_vbox)
+
+	var name_lbl = Label.new()
+	name_lbl.text = card_data.card_name
+	name_lbl.add_theme_font_size_override("font_size", 12)
+	name_lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.4))
+	tip_vbox.add_child(name_lbl)
+
+	if card_data.mana_cost > 0:
+		var cost_lbl = Label.new()
+		cost_lbl.text = "⚡ %d Mana" % card_data.mana_cost
+		cost_lbl.add_theme_font_size_override("font_size", 10)
+		cost_lbl.add_theme_color_override("font_color", Color(0.4, 0.8, 1.0))
+		tip_vbox.add_child(cost_lbl)
+
+	var desc_lbl = Label.new()
+	desc_lbl.text = card_data.description
+	desc_lbl.add_theme_font_size_override("font_size", 10)
+	desc_lbl.add_theme_color_override("font_color", Color(0.8, 0.8, 0.85))
+	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	desc_lbl.custom_minimum_size = Vector2(160, 0)
+	tip_vbox.add_child(desc_lbl)
+
+	# Position tooltip above card
+	_tooltip_node.position = Vector2(-20, -120)
+	add_child(_tooltip_node)
+
+func _hide_tooltip():
+	if _tooltip_node:
+		_tooltip_node.queue_free()
+		_tooltip_node = null
+
 func set_selected(selected: bool):
 	is_selected = selected
+	_hide_tooltip()
 	if is_selected:
-		position.y = -20
-		modulate = Color(1.2, 1.2, 1.2)
+		var tw = create_tween()
+		tw.tween_property(self, "scale", Vector2(1.1, 1.1), 0.1)
+		tw.parallel().tween_property(self, "position:y", base_y - 22, 0.1)
+		modulate = Color(1.25, 1.25, 1.25)
 	else:
-		position.y = 0
+		var tw = create_tween()
+		tw.tween_property(self, "scale", Vector2(1.0, 1.0), 0.1)
+		tw.parallel().tween_property(self, "position:y", base_y, 0.1)
 		modulate = Color.WHITE
 
 func set_disabled(disabled: bool):

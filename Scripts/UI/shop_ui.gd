@@ -10,7 +10,10 @@ var gold_label: Label
 var reroll_btn: Button
 var skip_btn: Button
 var shop_items: Array = []  # CardResource
+var passives_container: HBoxContainer
 const REROLL_COST = 2
+const MANA_UPGRADE_COST = 10
+const HAND_UPGRADE_COST = 8
 const SHOP_SIZE = 3
 
 signal shop_closed
@@ -75,6 +78,28 @@ func _build_ui():
 	items_container.alignment = BoxContainer.ALIGNMENT_CENTER
 	vbox.add_child(items_container)
 
+	# Passives separator
+	var sep = HSeparator.new()
+	vbox.add_child(sep)
+	
+	var passives_lbl = Label.new()
+	passives_lbl.text = "✦ NÂNG CẤP BỊ ĐỘNG ✦"
+	passives_lbl.add_theme_font_size_override("font_size", 12)
+	passives_lbl.add_theme_color_override("font_color", Color(0.7, 0.8, 0.9))
+	passives_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(passives_lbl)
+
+	# Passives container
+	passives_container = HBoxContainer.new()
+	passives_container.add_theme_constant_override("separation", 16)
+	passives_container.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(passives_container)
+
+	# Spacer
+	var spacer = Control.new()
+	spacer.custom_minimum_size = Vector2(0, 10)
+	vbox.add_child(spacer)
+
 	# Buttons row
 	var btn_box = HBoxContainer.new()
 	btn_box.add_theme_constant_override("separation", 16)
@@ -127,6 +152,50 @@ func _display_items(gold: int):
 		buy_btn.pressed.connect(_on_buy.bind(i))
 		item_box.add_child(buy_btn)
 
+	_display_passives(gold)
+
+func _display_passives(gold: int):
+	for ch in passives_container.get_children():
+		ch.queue_free()
+
+	# Max Mana Upgrade
+	var mana_box = VBoxContainer.new()
+	mana_box.add_theme_constant_override("separation", 4)
+	passives_container.add_child(mana_box)
+	
+	var m_lbl = Label.new()
+	m_lbl.text = "⚡ +1 Max Mana"
+	m_lbl.add_theme_font_size_override("font_size", 12)
+	m_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mana_box.add_child(m_lbl)
+	
+	var m_btn = _btn("Mua %d🪙" % MANA_UPGRADE_COST, Vector2(120, 32),
+		Color(0.2, 0.4, 0.7), Color(0.3, 0.5, 0.8))
+	if gold < MANA_UPGRADE_COST:
+		m_btn.disabled = true
+		m_btn.modulate = Color(0.5, 0.5, 0.5)
+	m_btn.pressed.connect(_on_buy_mana)
+	mana_box.add_child(m_btn)
+
+	# Hand Size Upgrade
+	var hand_box = VBoxContainer.new()
+	hand_box.add_theme_constant_override("separation", 4)
+	passives_container.add_child(hand_box)
+	
+	var h_lbl = Label.new()
+	h_lbl.text = "🃏 +1 Hand Size"
+	h_lbl.add_theme_font_size_override("font_size", 12)
+	h_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hand_box.add_child(h_lbl)
+	
+	var h_btn = _btn("Mua %d🪙" % HAND_UPGRADE_COST, Vector2(120, 32),
+		Color(0.6, 0.2, 0.5), Color(0.7, 0.3, 0.6))
+	if gold < HAND_UPGRADE_COST:
+		h_btn.disabled = true
+		h_btn.modulate = Color(0.5, 0.5, 0.5)
+	h_btn.pressed.connect(_on_buy_hand_size)
+	hand_box.add_child(h_btn)
+
 func _card_price(card: CardResource) -> int:
 	match card.card_type:
 		CardResource.CardType.JOKER: return 6
@@ -148,6 +217,23 @@ func _on_buy(index: int):
 		if card.card_type == CardResource.CardType.JOKER:
 			card_manager.jokers.append(card)
 		shop_items.remove_at(index)
+		_update_gold(rm.gold)
+		_display_items(rm.gold)
+
+func _on_buy_mana():
+	var rm = GameManager.round_manager
+	if rm.gold >= MANA_UPGRADE_COST:
+		rm.gold -= MANA_UPGRADE_COST
+		card_manager.max_mana += 1
+		card_manager.mana = card_manager.max_mana
+		_update_gold(rm.gold)
+		_display_items(rm.gold)
+
+func _on_buy_hand_size():
+	var rm = GameManager.round_manager
+	if rm.gold >= HAND_UPGRADE_COST:
+		rm.gold -= HAND_UPGRADE_COST
+		card_manager.max_hand_size += 1
 		_update_gold(rm.gold)
 		_display_items(rm.gold)
 

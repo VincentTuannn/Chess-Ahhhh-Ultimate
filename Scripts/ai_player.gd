@@ -28,9 +28,19 @@ func get_best_move() -> Dictionary:
 		for c in range(BoardData.BOARD_SIZE):
 			var p = board_data.get_piece(r, c)
 			if p != 0 and (BoardData.is_piece_white(p) == ai_is_white):
+				if board_data.is_frozen(r, c):
+					continue
 				var moves = move_gen.get_legal_moves(r, c)
 				for m in moves:
-					var score = _evaluate_move(r, c, int(m.y), int(m.x))
+					var tr = int(m.y)
+					var tc = int(m.x)
+					if board_data.is_black_hole(tr, tc) or board_data.is_frozen(tr, tc):
+						continue
+					var target_p = board_data.get_piece(tr, tc)
+					if target_p != 0 and board_data.is_shielded(tr, tc):
+						continue
+					
+					var score = _evaluate_move(r, c, tr, tc)
 					all_moves.append({
 						"from": Vector2(c, r),
 						"to": m,
@@ -39,6 +49,11 @@ func get_best_move() -> Dictionary:
 
 	if all_moves.is_empty():
 		return {}
+
+	# Act 1-1 random move logic
+	if GameManager.game_mode == GameManager.GameMode.ADVENTURE and GameManager.current_act == 1 and GameManager.current_stage == 1:
+		var chosen = all_moves[randi() % all_moves.size()]
+		return {"from": chosen.from, "to": chosen.to}
 
 	# Sort by score descending
 	all_moves.sort_custom(func(a, b): return a.score > b.score)

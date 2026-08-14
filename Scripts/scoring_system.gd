@@ -12,12 +12,12 @@ var BASE_CHIPS = {
 	4: 50,   # Rook
 	5: 90,   # Queen
 	6: 0,    # King
-	7: 45,   # Xiangqi Cannon
+	7: 40,   # Xiangqi Cannon
 	8: 20,   # Xiangqi Advisor
-	9: 25,   # Xiangqi Knight
-	10: 5,   # Go Stone
+	9: 35,   # Xiangqi Knight
+	10: 15,  # Go Stone
 	11: 25,  # Shogi Silver General
-	12: 95,  # Shogi Dragon
+	12: 60,  # Shogi Dragon
 }
 
 const CHECK_BONUS = 50

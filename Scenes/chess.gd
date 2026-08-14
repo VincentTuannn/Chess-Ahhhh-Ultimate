@@ -31,6 +31,11 @@ var side_popup: Control
 var guide_panel: PanelContainer
 var guide_toggle_btn: Button
 
+# Adventure UI
+var adv_hud: AdventureHUD
+var left_panel: LeftPanel
+var right_panel: RightPanel
+
 # Game state
 var white_turn: bool = true
 var selecting: bool = false
@@ -38,6 +43,12 @@ var current_moves: Array = []
 var selected_piece: Vector2 = Vector2(-1, -1)
 var game_ended: bool = false
 var ai_thinking: bool = false
+
+# Adventure boss state
+var active_boss_effect: String = ""
+var yin_yang_mana_drain_pending: bool = false
+var boss_phase: int = 0  # For final boss (Act 5-1)
+var ai_draw_two_counter: int = 0  # Act 3-1 counter
 
 # Card state
 var selected_card: CardResource = null
@@ -63,8 +74,8 @@ func _ready() -> void:
 	_setup_ui()
 	_update_hud()
 	
-	# Prompt side selection at start of run
-	_show_side_selection()
+	# Prompt mode selection at start of run
+	_show_mode_selection()
 
 func _setup_ui():
 	ui_layer = CanvasLayer.new()
@@ -162,19 +173,23 @@ func _setup_ui():
 	guide_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	guide_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	guide_content.bbcode_enabled = true
-	guide_content.text = "[color=#d8c280][b]⚔️ QUÂN CỜ ĐẶC BIỆT[/b][/color]\n" + \
-		"[b]• Pháo[/b]: Đi như Xe, ăn bằng cách nhảy qua 1 quân bất kỳ làm ngòi.\n" + \
-		"[b]• Sĩ[/b]: Đi đúng 1 ô chéo.\n" + \
-		"[b]• Mã Cản[/b]: Đi chữ L, bị cản nếu có quân đứng sát cạnh trục di chuyển chính.\n" + \
-		"[b]• Đá Vây[/b]: Thả chặn đường. Vây kín đối thủ 4 phía để ăn quân (0 khí).\n" + \
-		"[b]• Tướng Bạc[/b]: Đi 1 ô tiến hoặc chéo (5 hướng).\n" + \
-		"[b]• Long Vương[/b]: Đi như Xe + Vua (đi chéo 1 ô).\n\n" + \
-		"[color=#66ccff][b]🔮 THẺ BÀI PHÉP[/b][/color]\n" + \
-		"[b]• Đi Đôi[/b]: Đi thêm 1 nước lượt này.\n" + \
-		"[b]• Đóng Băng[/b]: Khóa chân quân địch 2 lượt.\n" + \
-		"[b]• Bẫy Ẩn[/b]: Đặt bẫy ô trống tiêu diệt địch.\n" + \
-		"[b]• Hố Đen[/b]: Khóa 1 ô bàn cờ 3 lượt.\n" + \
-		"[b]• Khiên[/b]: Chống bị ăn quân trong 2 lượt."
+	guide_content.text = "[color=#d8c280][b]⚔️ LÍNH ĐÁNH THUÊ (MERCENARIES)[/b][/color]\n" + \
+		"[b]• Pháo (Xiangqi)[/b]: Đi như Xe, ăn phải nhảy qua đúng 1 quân.\n" + \
+		"[b]• Sĩ (Xiangqi)[/b]: Đi chéo đúng 1 ô trong cung cấm.\n" + \
+		"[b]• Mã (Xiangqi)[/b]: Đi chữ L, bị cản chân ở ô kề bên cạnh.\n" + \
+		"[b]• Đá Vây (Go)[/b]: Chặn đường, vây kín 4 ô xung quanh để tiêu diệt đối thủ.\n" + \
+		"[b]• Tướng Bạc (Shogi)[/b]: Đi 1 ô tiến hoặc chéo (5 hướng).\n" + \
+		"[b]• Long Vương (Shogi)[/b]: Đi như Xe + Vua. Khi ăn quân địch sẽ nhận 1 thẻ bài triệu hồi quân đó dưới dạng quân mình.\n\n" + \
+		"[color=#66ccff][b]🃏 BÀI TÂY / UNO / PHÉP[/b][/color]\n" + \
+		"[b]• 10 Bích (0⚡)[/b]: Lượt này ăn quân bằng Xe hoặc Mã sẽ +50 Chips.\n" + \
+		"[b]• Át Cơ (1⚡)[/b]: Hồi lại 1 lượt đi còn lại.\n" + \
+		"[b]• Đầm Tép (1⚡)[/b]: Hậu được phép di chuyển thêm 1 lần trong lượt này.\n" + \
+		"[b]• Lá +2 (1⚡)[/b]: Được đi 2 nước liên tiếp.\n" + \
+		"[b]• Lá Skip (2⚡)[/b]: Đóng băng toàn bộ quân địch trong 1 lượt.\n" + \
+		"[b]• Lá Wild (1⚡)[/b]: Đổi màu ô giúp Tượng đổi chéo linh hoạt.\n" + \
+		"[b]• Hố Đen (3⚡)[/b]: Hủy diệt mọi quân tại ô mục tiêu & khóa ô trong 3 lượt.\n" + \
+		"[b]• Tái Sinh (2⚡)[/b]: Hồi sinh quân ta vừa bị ăn về ô xuất phát trống.\n" + \
+		"[b]• Bẫy Sập (1⚡)[/b]: Đặt bẫy ô trống tiêu diệt địch đi vào."
 	guide_content.add_theme_font_size_override("normal_font_size", 10)
 	guide_content.add_theme_font_size_override("bold_font_size", 10)
 	guide_scroll.add_child(guide_content)
@@ -200,7 +215,25 @@ func _setup_ui():
 	hand_ui = HandUI.new(card_mgr)
 	hand_ui.card_selected.connect(_on_card_selected)
 	hand_ui.card_deselected.connect(_on_card_deselected)
+	hand_ui.end_turn_pressed.connect(_on_end_turn_pressed)
 	ui_layer.add_child(hand_ui)
+
+	# ── Adventure UI ──────────────────────────────────────────────
+	adv_hud = AdventureHUD.new()
+	adv_hud.visible = false
+	ui_layer.add_child(adv_hud)
+	
+	left_panel = LeftPanel.new()
+	left_panel.position = Vector2(0, 58)
+	left_panel.size.y = vp_size.y - 58
+	left_panel.visible = false
+	ui_layer.add_child(left_panel)
+	
+	right_panel = RightPanel.new()
+	right_panel.position = Vector2(vp_size.x - 185, 58)
+	right_panel.size.y = vp_size.y - 58
+	right_panel.visible = false
+	ui_layer.add_child(right_panel)
 
 	# Shop UI
 	shop_ui = ShopUI.new(card_mgr)
@@ -226,6 +259,78 @@ func _setup_ui():
 	check_label.position.y = 60
 	check_label.visible = false
 	ui_layer.add_child(check_label)
+
+# ── Mode Selection Popup ──────────────────────────────────────────────────
+
+func _show_mode_selection():
+	game_ended = true # Pause game during selection
+	
+	side_popup = Control.new()
+	side_popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui_layer.add_child(side_popup)
+	
+	var overlay = ColorRect.new()
+	overlay.color = Color(0.08, 0.08, 0.12, 0.85)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	side_popup.add_child(overlay)
+	
+	var center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	side_popup.add_child(center)
+	
+	var panel = PanelContainer.new()
+	var ps = StyleBoxFlat.new()
+	ps.bg_color = Color(0.12, 0.11, 0.16)
+	for c in ["corner_radius_top_left","corner_radius_top_right",
+			  "corner_radius_bottom_left","corner_radius_bottom_right"]:
+		ps.set(c, 16)
+	ps.content_margin_left = 50; ps.content_margin_right = 50
+	ps.content_margin_top = 40; ps.content_margin_bottom = 40
+	ps.border_width_left = 2; ps.border_width_right = 2
+	ps.border_width_top = 2; ps.border_width_bottom = 2
+	ps.border_color = Color(0.85, 0.7, 0.35, 0.7)
+	panel.add_theme_stylebox_override("panel", ps)
+	center.add_child(panel)
+	
+	var vbox = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 20)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(vbox)
+	
+	var title = Label.new()
+	title.text = "CHỌN CHẾ ĐỘ CHƠI"
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color(0.95, 0.85, 0.4))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(title)
+	
+	var desc = Label.new()
+	desc.text = "Phiêu lưu vượt ải đầy thử thách hay giải trí thư giãn vô tận?"
+	desc.add_theme_font_size_override("font_size", 13)
+	desc.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(desc)
+	
+	var hbox = HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 24)
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(hbox)
+	
+	var btn_adv = _make_side_button("🏆 PHIÊU LƯU", Color(0.18, 0.35, 0.6), Color.WHITE)
+	btn_adv.pressed.connect(func():
+		GameManager.game_mode = GameManager.GameMode.ADVENTURE
+		side_popup.queue_free()
+		_show_side_selection()
+	)
+	hbox.add_child(btn_adv)
+	
+	var btn_cas = _make_side_button("🎮 GIẢI TRÍ", Color(0.18, 0.52, 0.33), Color.WHITE)
+	btn_cas.pressed.connect(func():
+		GameManager.game_mode = GameManager.GameMode.CASUAL
+		side_popup.queue_free()
+		_show_side_selection()
+	)
+	hbox.add_child(btn_cas)
 
 # ── Side Selection Popup ──────────────────────────────────────────────────
 
@@ -325,6 +430,41 @@ func _select_side(is_white: bool):
 	# Initialize AI with opposite side
 	ai_player = AIPlayer.new(board_data, move_gen, not is_white)
 	
+	# Apply stage layout if in Adventure Mode
+	_apply_stage_setup()
+	
+	var vp_size = get_viewport_rect().size
+	if GameManager.game_mode == GameManager.GameMode.ADVENTURE:
+		round_hud.visible = false
+		score_board.visible = false
+		guide_toggle_btn.visible = false
+		guide_panel.visible = false
+		
+		adv_hud.visible = true
+		left_panel.visible = true
+		right_panel.visible = true
+		
+		hand_ui.set_adventure_mode(true)
+		
+		# Center board between left and right panels
+		var board_w = vp_size.x - 185 * 2
+		var board_h = vp_size.y - 58 - 155
+		scale = Vector2(2.5, 2.5)
+		position = Vector2(185 + board_w / 2.0, 58 + board_h / 2.0 - 15)
+	else:
+		round_hud.visible = true
+		score_board.visible = true
+		guide_toggle_btn.visible = true
+		
+		adv_hud.visible = false
+		left_panel.visible = false
+		right_panel.visible = false
+		
+		hand_ui.set_adventure_mode(false)
+		
+		scale = Vector2(3.5, 3.5)
+		position = Vector2(vp_size.x / 2.0, (vp_size.y / 2.0) - 35)
+	
 	renderer.display_board(board_data.grid, board_data)
 	
 	# If player is black, White AI moves first
@@ -333,6 +473,102 @@ func _select_side(is_white: bool):
 		_schedule_ai_move()
 	else:
 		white_turn = true
+
+# ── Stage Setup (Adventure Mode) ─────────────────────────────────────────
+
+func _apply_stage_setup():
+	active_boss_effect = ""
+	boss_phase = 0
+	yin_yang_mana_drain_pending = false
+	ai_draw_two_counter = 0
+	board_data.portals.clear()
+
+	if GameManager.game_mode != GameManager.GameMode.ADVENTURE:
+		return
+
+	var stage = GameManager.get_current_adventure_stage()
+	if stage == null:
+		return
+
+	active_boss_effect = stage.boss_effect_id
+	var ai_is_white = not GameManager.player_is_white
+	var ai_sign = 1 if ai_is_white else -1   # sign of AI pieces
+
+	match stage.boss_effect_id:
+		"advisor_guard":
+			# Act 1-2: Advisor (Sĩ) guards AI King  → place advisor next to AI King
+			# Find AI king position
+			for r in range(8):
+				for c in range(8):
+					if board_data.get_piece(r, c) == 6 * ai_sign:
+						# Place Sĩ in one adjacent diagonal if empty
+						for dr in [-1, 1]:
+							for dc in [-1, 1]:
+								var nr = r + dr; var nc = c + dc
+								if BoardData.is_valid_pos(nr, nc) and board_data.get_piece(nr, nc) == 0:
+									board_data.set_piece(nr, nc, 8 * ai_sign)
+									return
+
+		"xe_bao_boss":
+			# Act 1-3: AI starts with 3 Rooks total (default is 2) — add an extra Rook
+			# Find an open square in the AI back row area
+			for c in [2, 3, 4, 5]:
+				var r = 7 if ai_is_white else 0
+				if board_data.get_piece(r, c) == 0:
+					board_data.set_piece(r, c, 4 * ai_sign)
+					break
+
+		"cannon_ambush":
+			# Act 2-1: AI gets a Cannon placed behind a pawn
+			var pawn_row = 6 if ai_is_white else 1
+			var cannon_row = 7 if ai_is_white else 0
+			# Find an empty spot in back row to place cannon
+			for c in [1, 2, 3, 4, 5, 6]:
+				if board_data.get_piece(cannon_row, c) == 0:
+					board_data.set_piece(cannon_row, c, 7 * ai_sign)
+					break
+
+		"freeze_zones":
+			# Act 2-2: 2 tiles are frozen (no pieces can enter)
+			# Place freeze effect on 2 center squares
+			board_data.add_tile_effect(3, 3, "black_hole", 999)  # permanent for match
+			board_data.add_tile_effect(4, 4, "black_hole", 999)
+
+		"go_surround":
+			# Act 4-1: AI scatters 4 Go Stones on strategic squares
+			var go_positions = [[2,1], [2,6], [5,1], [5,6]]
+			for pos in go_positions:
+				if board_data.get_piece(pos[0], pos[1]) == 0:
+					board_data.set_piece(pos[0], pos[1], 10 * ai_sign)
+
+		"chessmaster_chaos":
+			# Act 5-1: Setup AI with 2 Cannons, 2 Dragons, 4 Go Stones
+			boss_phase = 1
+			var chaos_layout = [
+				[0, 1, 7 * ai_sign], [0, 6, 7 * ai_sign],  # 2 Cannons
+				[1, 2, 12 * ai_sign], [1, 5, 12 * ai_sign], # 2 Dragons
+				[2, 1, 10 * ai_sign], [2, 2, 10 * ai_sign],  # Go Stones
+				[2, 5, 10 * ai_sign], [2, 6, 10 * ai_sign],
+			]
+			for entry in chaos_layout:
+				var r = entry[0]; var c = entry[1]; var piece = entry[2]
+				if board_data.get_piece(r, c) == 0:
+					board_data.set_piece(r, c, piece)
+
+		"magic_portals":
+			# Act 3-2: Add 2 pairs of portals
+			board_data.portals[Vector2(1, 3)] = Vector2(6, 4)
+			board_data.portals[Vector2(6, 4)] = Vector2(1, 3)
+
+		"silence_boss":
+			# Act 3-3: Silence (disable) 2 random cards in player hand at start
+			if card_mgr.hand.size() >= 2:
+				_show_check_alert("🔇 Trùm khóa 2 lá bài của bạn!")
+				# Mark first 2 cards as silenced by removing them
+				card_mgr.hand.pop_back()
+				if card_mgr.hand.size() > 0:
+					card_mgr.hand.pop_back()
+				card_mgr.hand_changed.emit()
 
 # ── Input & Clicking ─────────────────────────────────────────────────────
 
@@ -418,7 +654,7 @@ func _get_filtered_moves(row: int, col: int) -> Array:
 	for m in moves:
 		var tr = int(m.y)
 		var tc = int(m.x)
-		if board_data.is_black_hole(tr, tc):
+		if board_data.is_black_hole(tr, tc) or board_data.is_frozen(tr, tc):
 			continue
 		var target = board_data.get_piece(tr, tc)
 		if target != 0 and board_data.is_shielded(tr, tc):
@@ -460,7 +696,7 @@ func _play_selected_card(row: int, col: int):
 	var success = card_mgr.play_card(card, board_data, row, col)
 
 	if success:
-		if card is CardEffects.DoubleMoveCard:
+		if card is CardEffects.DrawTwoCard:
 			extra_move_granted = true
 
 		# Check Go captures
@@ -470,6 +706,11 @@ func _play_selected_card(row: int, col: int):
 			_score_capture(p_val, -1, -1)
 
 		_show_check_alert("✦ %s đã được sử dụng!" % card.card_name)
+
+		# Yin-Yang Boss (Act 4-3): using a spell will drain 1 max mana next turn
+		if active_boss_effect == "yin_yang_boss":
+			yin_yang_mana_drain_pending = true
+
 		renderer.display_board(board_data.grid, board_data)
 		_cancel_card_targeting()
 		_update_hud()
@@ -481,6 +722,25 @@ func _cancel_card_targeting():
 	targeting_mode = false
 	hand_ui.deselect()
 	renderer.clear_dots()
+
+func _on_end_turn_pressed():
+	if (white_turn != GameManager.player_is_white) or game_ended or ai_thinking:
+		return
+	
+	var rm = GameManager.round_manager
+	rm.on_player_move()
+	
+	_clear_selection()
+	_cancel_card_targeting()
+	
+	white_turn = not white_turn
+	renderer.update_turn_indicator(white_turn)
+	_update_hud()
+	
+	if _check_end_conditions():
+		return
+		
+	_schedule_ai_move()
 
 # ── Player move (White/Black) ───────────────────────────────────────────
 
@@ -496,26 +756,69 @@ func _do_player_move(from_row: int, from_col: int, to_row: int, to_col: int):
 	if board_data.trigger_trap(to_row, to_col):
 		pass
 
+	# Long Vương Drop Skill
+	if abs(moving_piece) == 12 and target_piece != 0:
+		var sum_card = CardEffects.create_dynamic_summon(abs(target_piece))
+		if card_mgr.hand.size() < card_mgr.max_hand_size:
+			card_mgr.hand.append(sum_card)
+			card_mgr.hand_changed.emit()
+			_show_check_alert("⚔️ Long Vương thu phục: %s" % sum_card.card_name)
+
+	# Queen Extra Move Skill
+	var is_queen = abs(moving_piece) == 5
+	if is_queen and board_data.queen_extra_move_pending:
+		extra_move_granted = true
+		board_data.queen_extra_move_pending = false
+
 	if target_piece != 0:
 		GameManager.add_capture(target_piece)
-		_score_capture(target_piece, to_row, to_col)
+		_score_capture(target_piece, to_row, to_col, abs(moving_piece))
 	elif is_en_passant:
 		GameManager.add_capture(-1 if GameManager.player_is_white else 1)
-		_score_capture(-1 if GameManager.player_is_white else 1, to_row, to_col)
+		_score_capture(-1 if GameManager.player_is_white else 1, to_row, to_col, abs(moving_piece))
 
 	# Check Go captures after moving
 	var captured = board_data.check_go_captures(GameManager.player_is_white)
 	for p_val in captured:
 		GameManager.add_capture(p_val)
-		_score_capture(p_val, -1, -1)
+		_score_capture(p_val, -1, -1, 0)
 
 	if extra_move_granted:
 		extra_move_granted = false
+		_clear_selection()
+		renderer.display_board(board_data.grid, board_data)
+		_update_hud()
+		return
 	else:
 		rm.on_player_move()
 
 	if rm.moves_used > 0 and rm.moves_used % 3 == 0:
 		card_mgr.draw_cards(1)
+
+	# Yin-Yang Boss (Act 4-3): next turn max mana drain if used a spell
+	if yin_yang_mana_drain_pending:
+		yin_yang_mana_drain_pending = false
+		card_mgr.max_mana = max(1, card_mgr.max_mana - 1)
+		_show_check_alert("☯ Âm Dương Đảo Lộn! Mana tối đa -1")
+
+	# Act 5-1: Update boss phase based on score
+	if active_boss_effect == "chessmaster_chaos":
+		var cur_score = rm.current_score
+		if boss_phase < 2 and cur_score >= 200000:
+			boss_phase = 2
+			# Phase 2: Remove all cards from hand & deal 4 new ones
+			card_mgr.hand.clear()
+			card_mgr.draw_cards(4)
+			# Make all white tiles dangerous — mark them as traps
+			for r in range(8):
+				for c in range(8):
+					if (r + c) % 2 == 0 and not board_data.has_tile_effect(r, c):
+						board_data.add_tile_effect(r, c, "black_hole", 9999)
+			_show_check_alert("👑 GIAI ĐOẠN 2: Đảo Ngược Thực Tại! Ô Trắng là Bẫy!")
+			renderer.display_board(board_data.grid, board_data)
+		elif boss_phase < 3 and cur_score >= 400000:
+			boss_phase = 3
+			_show_check_alert("💀 GIAI ĐOẠN 3: Cuộc Chiếu Bí Tử Thần!")
 
 	# Toggle turn
 	white_turn = not white_turn
@@ -591,6 +894,7 @@ func _do_ai_move():
 			move_exec.execute(from_r, from_c, to_r, to_c)
 			if target_piece != 0:
 				GameManager.add_capture(target_piece)
+				board_data.last_captured_player_piece = target_piece
 
 	# Check Go captures after AI moves
 	board_data.check_go_captures(GameManager.player_is_white)
@@ -610,6 +914,28 @@ func _do_ai_move():
 	if move_gen.is_in_check(GameManager.player_is_white, board_data.grid):
 		_show_check_alert("⚠ CHIẾU! — Bạn bị chiếu tướng")
 
+	# Act 3-1: AI gets a second move every 3 turns
+	if active_boss_effect == "uno_draw_two":
+		ai_draw_two_counter += 1
+		if ai_draw_two_counter % 3 == 0:
+			_show_check_alert("🎴 UNO +2! Địch đi thêm 1 lượt!")
+			var extra_move = ai_player.get_best_move()
+			if not extra_move.is_empty():
+				var er = int(extra_move.from.y); var ec = int(extra_move.from.x)
+				var etr = int(extra_move.to.y); var etc = int(extra_move.to.x)
+				move_exec.execute(er, ec, etr, etc)
+				renderer.display_board(board_data.grid, board_data)
+
+	# Act 5-1 Phase 3: AI gets 2 moves per turn
+	if active_boss_effect == "chessmaster_chaos" and boss_phase >= 3:
+		_show_check_alert("💀 GIAI ĐOẠN 3: Địch đi 2 quân!")
+		var extra_move2 = ai_player.get_best_move()
+		if not extra_move2.is_empty():
+			var er2 = int(extra_move2.from.y); var ec2 = int(extra_move2.from.x)
+			var etr2 = int(extra_move2.to.y); var etc2 = int(extra_move2.to.x)
+			move_exec.execute(er2, ec2, etr2, etc2)
+			renderer.display_board(board_data.grid, board_data)
+
 	_update_hud()
 
 func _get_ai_unfrozen_move() -> Dictionary:
@@ -626,15 +952,35 @@ func _get_ai_unfrozen_move() -> Dictionary:
 
 # ── Scoring ──────────────────────────────────────────────────────────────
 
-func _score_capture(piece_value: int, _to_row: int, _to_col: int):
+func _score_capture(piece_value: int, _to_row: int, _to_col: int, moving_piece_type: int = 0):
 	var rm = GameManager.round_manager
 	var info = rm.scoring.calculate_capture_score(piece_value)
+	
+	# 10 Spades card bonus (+50 Chips)
+	if board_data.ten_of_spades_active and moving_piece_type in [2, 4, 9]:
+		info.chips += 50
+		info.score = int(info.chips * info.mult)
+		
+	# Advisor near King passive (+10 Multiplier)
+	if board_data.is_advisor_near_king(GameManager.player_is_white):
+		info.mult += 10.0
+		info.score = int(info.chips * info.mult)
+
+	# Act 5-1 Phase 3: double score on any capture
+	if active_boss_effect == "chessmaster_chaos" and boss_phase >= 3:
+		info.mult *= 2.0
+		info.score = int(info.chips * info.mult)
+		
 	rm.add_score(info.score)
 	var screen_center = get_viewport_rect().size / 2.0
 	ScorePopup.spawn(ui_layer, Vector2(screen_center.x, screen_center.y - 50),
 		info.chips, info.mult, info.score)
 	_update_hud()
-	round_hud.show_combo(info.chips, info.mult, info.score)
+	
+	if GameManager.game_mode == GameManager.GameMode.ADVENTURE:
+		right_panel.show_combo(info.chips, info.mult, info.score)
+	else:
+		round_hud.show_combo(info.chips, info.mult, info.score)
 
 # ── End conditions ───────────────────────────────────────────────────────
 
@@ -679,8 +1025,23 @@ func _round_won_checkmate():
 # ── HUD ──────────────────────────────────────────────────────────────────
 
 func _update_hud():
-	round_hud.update_display(GameManager.round_manager)
-	round_hud.update_mana(card_mgr.mana, card_mgr.max_mana)
+	if GameManager.game_mode == GameManager.GameMode.ADVENTURE:
+		adv_hud.update_display(GameManager.round_manager)
+		adv_hud.update_mana(card_mgr.mana, card_mgr.max_mana)
+		
+		var stage = GameManager.get_current_adventure_stage()
+		if stage:
+			left_panel.update_for_stage(stage.boss_effect_id, stage.stage_name)
+			left_panel.clear_statuses()
+			if board_data.ten_of_spades_active:
+				left_panel.add_status("🃏 10 Bích: Xe/Mã +50 Chips", Color(0.6, 0.8, 1.0))
+			if board_data.queen_extra_move_pending:
+				left_panel.add_status("👑 Đầm Tép: Hậu đi 2 lần", Color(0.8, 0.6, 1.0))
+			if yin_yang_mana_drain_pending:
+				left_panel.add_status("☯️ Bị Hút Mana vào lượt sau", Color(1.0, 0.4, 0.4))
+	else:
+		round_hud.update_display(GameManager.round_manager)
+		round_hud.update_mana(card_mgr.mana, card_mgr.max_mana)
 
 # ── Game flow callbacks ──────────────────────────────────────────────────
 
@@ -717,7 +1078,7 @@ func _reset_board():
 	_clear_selection()
 	renderer.update_turn_indicator(true)
 	_update_hud()
-	_show_side_selection()
+	_show_mode_selection()
 
 func _reset_board_keep_side():
 	board_data.reset()
@@ -733,6 +1094,10 @@ func _reset_board_keep_side():
 	selected_card = null
 	_clear_selection()
 	renderer.update_turn_indicator(true)
+
+	# Apply the new stage's layout/boss effects
+	_apply_stage_setup()
+	
 	renderer.display_board(board_data.grid, board_data)
 	_update_hud()
 	

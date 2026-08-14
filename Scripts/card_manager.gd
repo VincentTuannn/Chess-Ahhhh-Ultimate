@@ -4,10 +4,10 @@
 class_name CardManager
 extends RefCounted
 
-const MAX_HAND_SIZE = 10
-const STARTING_MANA = 3
+var max_hand_size: int = 10
+const STARTING_MANA = 1
 const MANA_PER_TURN = 1
-const STARTING_MAX_MANA = 5
+const STARTING_MAX_MANA = 3
 const CARDS_PER_DRAW = 4
 
 var deck: Array = []        # CardResource instances
@@ -28,21 +28,29 @@ func _init():
 	draw_cards(CARDS_PER_DRAW)
 
 func _build_starter_deck():
-	# Starter deck: basic spells and some Multiverse piece summons for testing!
-	deck.append(CardEffects.create_freeze())
-	deck.append(CardEffects.create_shield())
-	deck.append(CardEffects.create_trap())
-	deck.append(CardEffects.create_sniper())
+	# Starter deck: All 9 gameplay design cards + 6 mercenaries
+	deck.append(CardEffects.create_ten_of_spades())
+	deck.append(CardEffects.create_ace_of_hearts())
+	deck.append(CardEffects.create_queen_of_clubs())
+	deck.append(CardEffects.create_draw_two())
+	deck.append(CardEffects.create_skip())
+	deck.append(CardEffects.create_wild())
+	deck.append(CardEffects.create_dark_hole())
+	deck.append(CardEffects.create_monster_reborn())
+	deck.append(CardEffects.create_trap_hole())
 	deck.append(CardEffects.create_summon_cannon())
-	deck.append(CardEffects.create_summon_shogi_dragon())
+	deck.append(CardEffects.create_summon_advisor())
+	deck.append(CardEffects.create_summon_xiangqi_knight())
 	deck.append(CardEffects.create_summon_go_stone())
+	deck.append(CardEffects.create_summon_shogi_silver())
+	deck.append(CardEffects.create_summon_shogi_dragon())
 
 func shuffle_deck():
 	deck.shuffle()
 
 func draw_cards(count: int):
 	for i in range(count):
-		if hand.size() >= MAX_HAND_SIZE:
+		if hand.size() >= max_hand_size:
 			break
 		if deck.is_empty():
 			_reshuffle_discard()

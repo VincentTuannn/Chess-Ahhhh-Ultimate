@@ -108,7 +108,10 @@ func _build_ui():
 
 func update_display(round_mgr: RoundManager):
 	var rd = round_mgr.current_round
-	blind_label.text = "%s — Màn %d" % [rd.blind_name, rd.round_number]
+	if GameManager.game_mode == GameManager.GameMode.ADVENTURE:
+		blind_label.text = "🗺️ %s" % rd.blind_name
+	else:
+		blind_label.text = "%s — Màn %d" % [rd.blind_name, rd.round_number]
 	score_label.text = "%d / %d điểm" % [round_mgr.current_score, rd.target_score]
 	progress_bar.max_value = rd.target_score
 	progress_bar.value = min(round_mgr.current_score, rd.target_score)

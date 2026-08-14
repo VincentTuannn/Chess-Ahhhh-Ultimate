@@ -17,6 +17,22 @@ func _init(rnd: int = 1):
 	_generate()
 
 func _generate():
+	if GameManager.game_mode == GameManager.GameMode.ADVENTURE:
+		var stage = GameManager.get_current_adventure_stage()
+		if stage != null:
+			# Act 5-1 is a BOSS stage, and stage 3 of any act is a BOSS stage.
+			if stage.stage_number == 3 or stage.act_number == 5:
+				blind_type = BlindType.BOSS
+			elif stage.stage_number == 2:
+				blind_type = BlindType.BIG
+			else:
+				blind_type = BlindType.SMALL
+			
+			blind_name = "Chặng %d-%d: %s" % [stage.act_number, stage.stage_number, stage.stage_name]
+			target_score = stage.target_chips
+			max_moves = stage.max_moves
+			return
+
 	# Every 3 rounds cycle: Small → Big → Boss
 	var cycle_pos = (round_number - 1) % 3
 	match cycle_pos:

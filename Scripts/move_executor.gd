@@ -32,6 +32,17 @@ func execute(from_row: int, from_col: int, to_row: int, to_col: int) -> Dictiona
 	board_data.set_piece(to_row, to_col, piece)
 	board_data.set_piece(from_row, from_col, 0)
 
+	# Check portal teleportation
+	var landing_pos = Vector2(to_col, to_row)
+	if board_data.portals.has(landing_pos):
+		var dest = board_data.portals[landing_pos]
+		if board_data.get_piece(int(dest.y), int(dest.x)) == 0:
+			var p = board_data.get_piece(to_row, to_col)
+			board_data.set_piece(int(dest.y), int(dest.x), p)
+			board_data.set_piece(to_row, to_col, 0)
+			to_row = int(dest.y)
+			to_col = int(dest.x)
+
 	# Handle castling rook movement
 	if result.is_castling:
 		_handle_castling_rook(to_row, to_col)
